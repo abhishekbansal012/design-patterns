@@ -16,11 +16,6 @@ repositories {
     mavenCentral()
 }
 
-dependencies {
-    // This dependency is used by the application.
-    implementation libs.guava
-}
-
 testing {
     suites {
         // Configure the built-in test suite
@@ -40,5 +35,6 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = 'com.frontalx.patterns.App'
+    // Run a pattern demo with: ./gradlew run -PmainClass=<fully.qualified.DemoClass>
+    mainClass = providers.gradleProperty('mainClass').orElse('com.frontalx.patterns.App')
 }

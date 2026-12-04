@@ -124,6 +124,117 @@ Without `volatile`, the JIT compiler or CPU may run step 3 before step 2. The fi
 
 The local variable `result` is a small speed-up. Once the instance exists, each call reads the volatile field once instead of twice. Volatile reads cost a little more than normal reads.
 
+### Why the JIT is allowed to reorder
+
+The JIT compiler (and the CPU itself) reorder instructions constantly for performance — out-of-order execution, store buffers, write combining. The JMM formalises this as a rule: two operations can be reordered unless a *happens-before* relationship exists between them.
+
+Without `volatile`, there is no happens-before between Thread A's constructor write and Thread B's read. So the JIT is legally allowed to promote step 3 above step 2:
+
+```
+Thread A actually executes:
+  1. Allocate memory
+  3. Store reference into `instance`   ← promoted above step 2
+  2. Run constructor, set this.value
+```
+
+Thread B reads `instance` between steps 3 and 2 on Thread A's timeline. The reference is real and non-null, but the fields still hold their default values (`null`, `0`, `false`).
+
+### What `volatile` actually prevents
+
+`volatile` inserts a **memory barrier** (also called a fence). Specifically, a *StoreStore* barrier before the volatile write and a *LoadLoad* barrier after the volatile read:
+
+```
+Thread A writes:
+  [StoreStore barrier]
+  store reference into volatile `instance`
+  → all prior stores (the constructor writes) are flushed before this
+
+Thread B reads:
+  load volatile `instance`
+  [LoadLoad barrier]
+  → all subsequent loads see the values that were flushed above
+```
+
+So if Thread B reads `instance` and gets a non-null value, the JMM guarantees it also sees everything Thread A wrote before that volatile store — including every field set by the constructor.
+
+> **One-line mental model:** `volatile` doesn't just ensure the *value* of a field is visible — it ensures everything written *before* the volatile write is also visible to anyone who reads the new value.
+
+### Why the first null check is the dangerous one
+
+The double-checked locking pattern has two null checks:
+
+```java
+if (instance == null) {                    // outside the lock — no memory ordering without volatile
+    synchronized (Singleton.class) {
+        if (instance == null) {            // inside the lock — safe
+            instance = new Singleton(value);
+        }
+    }
+}
+```
+
+The check inside `synchronized` is safe — the lock itself establishes happens-before. The check *outside* the lock has no happens-before relationship with Thread A's write, so Thread B can read a stale or partially-visible value. That is why removing `volatile` and keeping only `synchronized` does not fix the problem.
+
+### Why this is almost impossible to trigger in a demo
+
+The half-built object window is tiny — just the nanoseconds between Thread A writing the reference and finishing the constructor. On x86, the hardware memory model is relatively strong and the reordering often doesn't manifest. It's more likely on ARM or PowerPC, which have weaker memory models. The JIT also behaves differently with and without `-server` mode.
+
+This makes it a Heisenbug: it disappears under a debugger or on a development machine, then surfaces under load on a different CPU architecture or after the JIT warms up. The `VolatileDemo` notes below explain why the demo can't demonstrate this specific race.
+
+### Can `synchronized` alone replace `volatile`?
+
+No. The two keywords solve different problems — removing either one breaks the pattern.
+
+`synchronized` establishes happens-before only between threads that **both acquire the same lock**. Thread B reads `instance` in the first null check without ever acquiring the lock, so Thread A's guarantee doesn't reach it:
+
+```java
+if (instance == null) {              // Thread B reads here — no lock held, no happens-before
+    synchronized (Singleton.class) { // Thread A wrote here — under a lock
+        if (instance == null) {
+            instance = new Singleton(value);
+        }
+    }
+}
+```
+
+Thread A's lock release happens-before Thread B's lock *acquisition* — but if `instance != null`, Thread B never acquires the lock at all. It reads the field and returns with no memory ordering guarantee.
+
+| Concern | Solved by |
+|---|---|
+| Only one thread creates the object | `synchronized` |
+| The created object is fully visible to threads that skip the lock | `volatile` |
+
+**To drop `volatile`**, the first null check must move inside the lock too:
+
+```java
+// No volatile — correct, but every call acquires the lock
+public static Singleton getInstance(String value) {
+    synchronized (Singleton.class) {
+        if (instance == null) {
+            instance = new Singleton(value);
+        }
+        return instance;
+    }
+}
+```
+
+This is correct but defeats the purpose of double-checked locking. Every call now pays for a lock acquisition even after the instance exists.
+
+**To avoid both `volatile` and `synchronized` in your code**, use the holder idiom (see [Class loaders](#3-class-loaders)). It piggybacks on the JVM's own class-initialization lock:
+
+```java
+private static class Holder {
+    // JVM runs this exactly once, under its own lock, before any thread can read INSTANCE
+    private static final Singleton INSTANCE = new Singleton();
+}
+
+public static Singleton getInstance() {
+    return Holder.INSTANCE; // no volatile, no synchronized in your code
+}
+```
+
+The tradeoff is that `getInstance` can't accept a parameter. `threadsafesingleton/Singleton` takes a `value` argument, which is why it uses double-checked locking with `volatile` instead of the holder idiom.
+
 ### What `volatile` doesn't do
 
 It doesn't make compound operations atomic. `count++` is three steps (read, add, write), and two threads can read the same value and both write `value + 1`:

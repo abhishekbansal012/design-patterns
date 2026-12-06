@@ -41,6 +41,7 @@ Help compose classes and objects to form larger structures.
 | Composite | Organizes objects into tree structures to represent hierarchies. | [README](app/src/main/java/com/frontalx/patterns/structural/composite/README.md) · [Interview](app/src/main/java/com/frontalx/patterns/structural/composite/INTERVIEW.md) |
 | Decorator | Adds new functionality to objects at runtime by wrapping them. | [README](app/src/main/java/com/frontalx/patterns/structural/decorator/README.md) · [Interview](app/src/main/java/com/frontalx/patterns/structural/decorator/INTERVIEW.md) |
 | Facade | Provides a simplified interface to a complex system. | [README](app/src/main/java/com/frontalx/patterns/structural/facade/README.md) · [Interview](app/src/main/java/com/frontalx/patterns/structural/facade/INTERVIEW.md) |
+| Proxy | Provides a stand-in for another object to control access to it, such as caching its results. | [README](app/src/main/java/com/frontalx/patterns/structural/proxy/README.md) · [Interview](app/src/main/java/com/frontalx/patterns/structural/proxy/INTERVIEW.md) |
 
 ### 3. [Behavioral Patterns](app/src/main/java/com/frontalx/patterns/behavioral/README.md)
 

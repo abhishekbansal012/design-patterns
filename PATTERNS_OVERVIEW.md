@@ -109,6 +109,43 @@ Each structural pattern is just a different **shape** of wiring:
 - A subsystem is complex and you want to hide that behind a clean API (Facade).
 - You want to intercept or control access to an object without the caller knowing (Proxy).
 
+### Suggested learning order
+
+Every structural pattern puts one object in front of, or around, another object. Learn them in the order below. Each step changes one thing from the step before, so you learn each pattern by how it differs from the last.
+
+```
+Adapter → Facade → Proxy → Decorator → Composite → Flyweight → Bridge
+```
+
+| # | Pattern | Question it answers | How it links to the previous one | In this repo |
+|---|---|---|---|---|
+| 1 | **Adapter** | "This class has the wrong interface. How do I make it fit?" | Starting point. It shows the basic move every later pattern reuses: hold a reference to another object and code against an interface. | [adapter/](app/src/main/java/com/frontalx/patterns/structural/adapter/README.md) (S3 and FSx behind `CloudStorageService`) |
+| 2 | **Facade** | "This subsystem has too many classes. How do I give clients one simple entry point?" | Adapter wraps **one** class to match an interface that already exists. Facade wraps **many** classes behind a **new**, simpler interface. | [facade/](app/src/main/java/com/frontalx/patterns/structural/facade/README.md) (`OrderFacade`) |
+| 3 | **Proxy** | "How do I control access to an object without the client noticing?" | Adapter and Facade **change** the interface. Proxy keeps the **same** interface and adds lazy loading, caching or permission checks. | [proxy/](app/src/main/java/com/frontalx/patterns/structural/proxy/README.md) (`CachingCatalogProxy` in front of a slow warehouse service) |
+| 4 | **Decorator** | "How do I add behaviour to an object at runtime without subclassing?" | Same structure as Proxy: same interface, holds the real object. The intent differs. A Proxy **controls** access. A Decorator **adds** responsibilities, and the client can stack several. | [decorator/](app/src/main/java/com/frontalx/patterns/structural/decorator/README.md) (GST, discount, express delivery) |
+| 5 | **Composite** | "How do I treat a single item and a group of items the same way?" | A Decorator wraps **one** child of the same type. A Composite holds **many** children, which forms a tree. The GoF book calls Decorator a "degenerate Composite" with one child. | [composite/](app/src/main/java/com/frontalx/patterns/structural/composite/README.md) (`Category` / `Product`) |
+| 6 | **Flyweight** | "I have thousands of similar objects. How do I stop wasting memory?" | Composite trees often have huge numbers of leaf objects. Flyweight shares the common (intrinsic) state between them and passes the varying (extrinsic) state in from outside. | Not yet |
+| 7 | **Bridge** | "My classes vary along two dimensions. How do I avoid a subclass for every combination?" | Comes last because it is a decision you make at design time, not a fix you apply later. It also loops back to step 1: Adapter makes incompatible classes work together **after** they exist, while Bridge separates abstraction from implementation **up front** so they never become incompatible. | Not yet |
+
+#### Stage 1: wrapping one object (steps 1–4)
+
+Interviews mix up these four wrappers more than any other patterns. Tell them apart by the interface the client sees:
+
+| Pattern | Interface the client sees | Purpose |
+|---|---|---|
+| Adapter | Different from the wrapped object's | Make an existing class fit |
+| Facade | New and simpler, over many objects | Hide a complex subsystem |
+| Proxy | Same as the wrapped object's | Control access |
+| Decorator | Same as the wrapped object's | Add behaviour |
+
+#### Stage 2: organizing many objects (steps 5–6)
+
+You move from wrapping one object to organizing many: first as a tree (Composite), then with shared state so the tree stays cheap in memory (Flyweight).
+
+#### Stage 3: designing the hierarchy (step 7)
+
+Bridge makes most sense once you are comfortable choosing composition over inheritance, which every earlier pattern practises.
+
 ---
 
 ## Behavioral Patterns
@@ -160,5 +197,5 @@ Another way to remember:
 | Category | Implemented |
 |---|---|
 | Creational | Singleton · Factory · Abstract Factory · Builder · Prototype |
-| Structural | Adapter · Composite · Decorator · Facade |
+| Structural | Adapter · Composite · Decorator · Facade · Proxy |
 | Behavioral | Observer · State · Strategy |

@@ -1,0 +1,21 @@
+package com.frontalx.patterns.structural.proxy.singlethreadproxy;
+
+public class ProductDetails {
+
+    private String name;
+    private double price;
+
+    public ProductDetails(String name, double price) {
+        this.name = name;
+        this.price = price;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public double getPrice() {
+        return price;
+    }
+
+}

@@ -174,6 +174,61 @@ Bridge makes most sense once you are comfortable choosing composition over inher
 - You want to avoid a chain of `if/else` for routing a request (Chain of Responsibility).
 - You need undo/redo or history (Command + Memento).
 
+### Suggested learning order
+
+Every behavioral pattern moves a piece of behaviour or responsibility into its own object. Learn them in the order below. Each step changes one thing from the step before, so you learn each pattern by how it differs from the last.
+
+```
+Strategy → Template Method → State → Observer → Mediator → Command → Memento → Chain of Responsibility → Iterator → Visitor → Interpreter
+```
+
+| # | Pattern | Question it answers | How it links to the previous one | In this repo |
+|---|---|---|---|---|
+| 1 | **Strategy** | "How do I swap an algorithm without changing the code that uses it?" | Starting point. It shows the basic move every later pattern reuses: put behaviour in its own object behind an interface, and hold a reference to that object. | [strategy/](app/src/main/java/com/frontalx/patterns/behavioral/strategy/README.md) (`CreditCardPayment` and `PayPalPayment` behind `PaymentStrategy`) |
+| 2 | **Template Method** | "Several algorithms share the same steps and differ in only a few. How do I write the shared steps once?" | Solves Strategy's problem with **inheritance** instead of **composition**. The base class fixes the order of the steps, and subclasses fill in the steps that vary. Strategy swaps the whole algorithm at runtime. Template Method fixes the skeleton at compile time. | [templatemethod/](app/src/main/java/com/frontalx/patterns/behavioral/templatemethod/README.md) (`PdfInvoiceGenerator` and `CsvInvoiceGenerator` fill in the steps of `InvoiceGenerator.generate()`) |
+| 3 | **State** | "An object behaves differently depending on its state. How do I avoid a `switch` in every method?" | Same structure as Strategy: a context holds an object behind an interface and delegates to it. The difference is who does the swapping. The client picks a strategy, while a state object moves the context to the next state itself. | [state/](app/src/main/java/com/frontalx/patterns/behavioral/state/README.md) (`DraftState` → `ReviewState` → `ApprovedState`) |
+| 4 | **Observer** | "When one object changes, how do I tell every object that cares, without the first one knowing who they are?" | Stage 1 is about how one object behaves. Observer is about who gets told when it changes. State changes are often exactly what others need to hear about: when a document reaches Approved, its author needs an email. | [observer/](app/src/main/java/com/frontalx/patterns/behavioral/observer/README.md) (`OrderTracker` notifies `EmailSubscriber`, `SMSSubscriber` and `WarehouseSubscriber`) |
+| 5 | **Mediator** | "Many objects talk to many others. How do I stop every object depending on every other one?" | Observer handles one-to-many notifications. When objects both send and receive, direct links turn into a many-to-many web. Mediator routes all of that communication through one central object. | Not yet |
+| 6 | **Command** | "How do I turn a request into an object so I can queue, log or undo it?" | Like a strategy, a command is behaviour held in an object. A strategy is one way of doing a job. A command is one specific request, with its receiver and arguments, that you can keep, queue, log or undo. | Not yet |
+| 7 | **Memento** | "How do I save an object's state and restore it later without exposing its internals?" | The other half of undo. A Command records **what was done**. A Memento records **what the object looked like before**, so undo can put it back. | Not yet |
+| 8 | **Chain of Responsibility** | "Several handlers might deal with a request. How do I avoid one big `if`/`else` that picks the handler?" | Once a request is an object, you can pass it along a line of handlers. Each handler either deals with the request or forwards it to the next one. | Not yet |
+| 9 | **Iterator** | "How do I walk through a collection without knowing how it's stored?" | Moves from requests to structures. Iterator traverses a list, an array or a [Composite](app/src/main/java/com/frontalx/patterns/structural/composite/README.md) tree through one interface, without exposing which one it is. | Not yet |
+| 10 | **Visitor** | "How do I add a new operation to every class in a structure without editing those classes?" | Iterator decides how to reach each element. Visitor decides what to do with each one. Through double dispatch, each element calls the visitor method for its own type, so a new operation (tax, shipping cost, export) is one new visitor class. | Not yet |
+| 11 | **Interpreter** | "How do I represent and evaluate rules or expressions written in a small language?" | Combines the earlier pieces: the grammar is a Composite tree of expressions, and evaluation walks that tree, often with a Visitor. It is the least used and least asked pattern, so it comes last. | Not yet |
+
+#### Stage 1: putting behaviour in its own object (steps 1–3)
+
+Strategy and State have the same class diagram, and Template Method solves the same problem as Strategy, so interviews often ask how the three differ. Tell them apart by how the behaviour is supplied and who chooses it:
+
+| Pattern | How behaviour is supplied | Who chooses it | When it can change |
+|---|---|---|---|
+| Strategy | Composition: the context holds a strategy object | The client | Any time at runtime |
+| Template Method | Inheritance: a subclass overrides some steps | Whoever picks the subclass | Fixed once the object is created |
+| State | Composition: the context holds a state object | The current state object | On every state transition |
+
+#### Stage 2: objects talking to each other (steps 4–5)
+
+In Observer, one subject broadcasts and its subscribers only listen. In Mediator, many objects both send and receive, all through one hub.
+
+Observer is often called publish-subscribe, but interviewers may ask you to separate the two. In Observer, the subject keeps the list of observers and calls them directly. In publish-subscribe, a broker sits in between, so publishers and subscribers don't know about each other.
+
+#### Stage 3: requests as objects (steps 6–8)
+
+Command and Memento together give you undo/redo: Command for the action, Memento for the state before it. Chain of Responsibility then routes a request object through a series of handlers. Two comparisons come up often:
+
+| Comparison | Difference |
+|---|---|
+| Command vs Strategy | A strategy is an interchangeable way to do one job. A command is one specific request that can be stored, queued, logged or undone. |
+| Chain of Responsibility vs [Decorator](app/src/main/java/com/frontalx/patterns/structural/decorator/README.md) | Both link objects in a line. Every decorator runs and adds its behaviour. A chain can stop partway, because a handler that deals with the request doesn't have to forward it. |
+
+#### Stage 4: walking a structure (steps 9–11)
+
+These three build on the structural Composite pattern, so learn Composite first. Iterator traverses the structure, Visitor runs an operation on each element, and Interpreter evaluates a tree that represents a grammar.
+
+#### Shorter path for interview prep
+
+If time is short, learn Strategy, Template Method, State, Observer, Command and Chain of Responsibility, in that order. These six are the most-asked behavioral patterns, and in this order each still builds on the one before. Add Iterator if you expect Java collections questions (fail-fast iterators, `ConcurrentModificationException`). Know one example each for Mediator, Memento and Visitor. Interpreter rarely comes up.
+
 ---
 
 ## Quick mental model
@@ -198,4 +253,4 @@ Another way to remember:
 |---|---|
 | Creational | Singleton · Factory · Abstract Factory · Builder · Prototype |
 | Structural | Adapter · Composite · Decorator · Facade · Proxy |
-| Behavioral | Observer · State · Strategy |
+| Behavioral | Observer · State · Strategy · Template Method |

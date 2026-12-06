@@ -52,6 +52,7 @@ Focus on communication between objects.
 | Observer | Defines a dependency between objects so that changes in one trigger updates in others. | [README](app/src/main/java/com/frontalx/patterns/behavioral/observer/README.md) · Interview guide not written yet |
 | State | Allows an object to alter its behavior based on its state. | [README](app/src/main/java/com/frontalx/patterns/behavioral/state/README.md) · [Interview](app/src/main/java/com/frontalx/patterns/behavioral/state/INTERVIEW.md) |
 | Strategy | Defines a family of algorithms and allows selecting one at runtime. | [README](app/src/main/java/com/frontalx/patterns/behavioral/strategy/README.md) · [Interview](app/src/main/java/com/frontalx/patterns/behavioral/strategy/INTERVIEW.md) |
+| Template Method | Defines the steps of an algorithm once in a base class and lets subclasses fill in some of them. | [README](app/src/main/java/com/frontalx/patterns/behavioral/templatemethod/README.md) · [Interview](app/src/main/java/com/frontalx/patterns/behavioral/templatemethod/INTERVIEW.md) |
 
 ## Interview and video guides
 
